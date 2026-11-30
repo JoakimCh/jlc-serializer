@@ -121,6 +121,11 @@ function countBits(bigInt, includeSignBit) {
   return count
 }
 
+/** The raw bytes in network byte order. */
+export function toBytes(bigInt) {
+  return uintToBytes(bigInt, false)
+}
+
 // function bitStringToBytes(bitString, littleEndian, neededBytes = Math.ceil(bitString.length / 8)) {
 //   const neededBits = neededBytes * 8
 //   const bytes = new Uint8Array(neededBytes)
