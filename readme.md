@@ -27,7 +27,7 @@ E.g. converting an object (using the `t.any` type) to binary and applying compre
 import {BinaryTemplate, t} from 'jlc-serializer'
 
 const object = {
-  most: 'This is a string.'
+  most: 'This is a string.',
   values: new Date('1999-10-30'),
   just: Infinity,
   magically: 989391711133391930183n,
@@ -35,32 +35,35 @@ const object = {
 }
 
 const anyTemplate = new BinaryTemplate(t.any)
-const compressedBytes = await readableToBytes(
-  anyTemplate.getReadable(object)
-  .pipeThrough(new CompressionStream('deflate'))
-)
+const compressedBytes = new Uint8Array(await new Response(
+  anyTemplate.getReadable(object).pipeThrough(new CompressionStream('deflate'))
+).arrayBuffer())
 ```
-> Note: `t.any` can't serialize EVERY kind of value/object (just a lot), check the [documentation]() for more info.
+> Note: `t.any` can't serialize EVERY kind of value/object (just a lot), check the [documentation](documentation.md) for more info.
 
 Or instead just getting the bytes without applying any compression:
 ```js
-const bytes = anyTemplate.getBytes(object)
+const bytes = anyTemplate.toBytes(object)
 ```
 And then reading them back into an identical object:
 ```js
-const object = anyTemplate.fromBytes(bytes)
+const decoded = anyTemplate.fromBytes(bytes)
 ```
 Or maybe you want to define your own custom binary file format to store the same object?
 ```js
 const myFileFormat = new BinaryTemplate({
-  most: t.string() // (its argument defaults to t.zeroTerminated)
+  most: t.string(), // (its argument defaults to t.zeroTerminated)
   values: t.u64, // to store the epoch time as milliseconds
   just: t.string(), // to store values like Infinity as a string instead
   magically: t.bigInt(t.u8), // a BigInt where a u8 is used to store its byte length
   works: t.typedArray(Uint8Array), // a TypedArray which defaults to a u32 storing its length
 })
 
-fs.writeFileSync('test.mff', myFileFormat.toBytes(object))
+const fileBytes = myFileFormat.toBytes({
+  ...object,
+  values: BigInt(object.values.getTime()),
+  just: String(object.just),
+})
 ```
 
 ## An example on constraints ⛓️
